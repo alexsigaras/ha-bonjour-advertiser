@@ -20,7 +20,7 @@ IP, so iPhones, iPads and Macs find it like a local printer.
 - **Name, model and location** shown in the print dialog.
 - **No cloud, no new ports:** listings are announced on your LAN by Home Assistant itself;
   printing traffic goes straight from your device to the printer.
-- Runs on `aarch64`, `amd64` and `armv7`.
+- Runs on `aarch64` and `amd64`.
 
 ## How it works
 
