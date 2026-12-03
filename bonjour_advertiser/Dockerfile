@@ -1,4 +1,4 @@
-FROM python:3.12-alpine
+FROM python:3.15-alpine
 
 ENV SKIP_CYTHON=1
 RUN pip install --no-cache-dir zeroconf==0.154.0
