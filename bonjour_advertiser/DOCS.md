@@ -138,6 +138,7 @@ INFO Advertising Office Printer._ipp._tcp.local. -> 192.168.20.15:631 (_universa
 | Symptom | Check |
 | --- | --- |
 | Log shows the listing but the Mac/iPhone doesn't see it | The client is on a different VLAN than Home Assistant: turn on your router's mDNS repeater/proxy for both VLANs. |
+| Printer appears, but on a Mac "Use" spins and falls back to "Choose a Driver…" | Seen on macOS with a printer one router hop away, even when everything else checks out. Add it from Terminal instead (driverless AirPrint, same result): `lpadmin -p Office_Printer -D "Office Printer" -E -v ipps://<host>.local:443/ipp/print -m everywhere` (use `ipp://<host>.local/ipp/print` without `secure`). |
 | Printer appears, but on a Mac "Use" stays on Auto Select | The listing doesn't match the printer: copy `model`, `pdl`, `URF` and `UUID` from `ipptool` (see Examples) and set `secure: true`. |
 | Printer appears but printing fails or hangs | The client can't reach the printer's IP: check routing and firewall rules (IPP is TCP 631). |
 | Printer appears twice | You're on the printer's own network, where it announces itself too. Harmless; give the listing a different name or leave it. |
