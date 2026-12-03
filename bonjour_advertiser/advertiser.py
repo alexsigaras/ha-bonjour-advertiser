@@ -63,6 +63,8 @@ def expand(svc):
     if not port:
         raise ValueError(f"{svc['name']}: 'port' is required")
     txt.update(parse_txt(svc.get("txt")))
+    if svc.get("location"):
+        txt["note"] = svc["location"]  # AirPrint shows this as the printer's Location
     host = svc.get("host") or slug(svc["name"])
     return type_, subtype, int(port), host, txt
 

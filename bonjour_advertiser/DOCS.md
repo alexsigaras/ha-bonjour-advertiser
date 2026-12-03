@@ -15,6 +15,7 @@ services:
     kind: airprint              # airprint or custom
     address: 192.168.20.15      # the printer's IP
     model: HP OfficeJet 8010 series   # optional, shown as the printer type
+    location: Second floor       # optional, shown as the printer's Location
     txt: "UUID=...;note=Office"  # optional TXT overrides, key=value;key=value
 interfaces: ""                  # optional: this host's LAN IPs, comma-separated
 ```

@@ -1,5 +1,5 @@
 name: Bonjour Advertiser
-version: "1.0.0"
+version: "1.1.0"
 slug: bonjour_advertiser
 description: Makes printers and other Bonjour devices on another network show up on this one.
 url: https://github.com/alexsigaras/ha-bonjour-advertiser
@@ -19,6 +19,7 @@ schema:
       kind: list(airprint|custom)
       address: str
       model: str?
+      location: str?
       type: str?
       subtype: str?
       port: port?
