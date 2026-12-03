@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2
+
+- Stops promptly and cleanly when Home Assistant stops or restarts the add-on while it is
+  still starting up. Before, the stop was ignored until Home Assistant gave up and killed
+  the add-on about 10 seconds later, without withdrawing its listings.
+- New tests for stopping during start-up, both for the add-on and for the built container.
+
 ## 1.2.1
 
 - Runs on Python 3.15 (base image `python:3.15-alpine`, was 3.12), with the latest security

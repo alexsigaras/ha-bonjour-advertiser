@@ -4,8 +4,12 @@ Everything runs on loopback, so no real network or printer is needed.
 """
 
 import json
+import signal
+import subprocess
+import sys
 import threading
 import time
+from pathlib import Path
 
 from zeroconf import IPVersion, ServiceBrowser, ServiceListener, Zeroconf
 
@@ -105,3 +109,21 @@ def test_addon_advertises_and_withdraws(tmp_path):
     finally:
         stop.set()
         client.close()
+
+
+def test_sigterm_while_starting_stops_cleanly(tmp_path):
+    """Home Assistant may stop the add-on while it is still registering listings."""
+    options = tmp_path / "options.json"
+    options.write_text(json.dumps(OPTIONS))
+    addon_dir = Path(__file__).resolve().parent.parent / "bonjour_advertiser"
+    proc = subprocess.Popen(
+        [sys.executable, "-u", "-c", f"import advertiser; advertiser.main({str(options)!r})"],
+        cwd=addon_dir,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    time.sleep(1.5)  # long enough to start, short of registering all three listings
+    proc.send_signal(signal.SIGTERM)
+    _, log = proc.communicate(timeout=10)
+    assert proc.returncode == 0, log
+    assert "Stopping; withdrawing" in log
