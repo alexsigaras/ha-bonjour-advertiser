@@ -105,7 +105,8 @@ def build_info(svc):
     return build_infos(svc)[0]
 
 
-def main(options_path=OPTIONS):
+def main(options_path=OPTIONS, stop=None):
+    """Advertise everything in the options file until SIGTERM/SIGINT (or `stop` is set)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
         with open(options_path, encoding="utf-8") as f:
@@ -133,9 +134,10 @@ def main(options_path=OPTIONS):
     if not infos:
         log.warning("Nothing to advertise; add services in the Configuration tab")
 
-    stop = threading.Event()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(sig, lambda *_: stop.set())
+    if stop is None:
+        stop = threading.Event()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: stop.set())
     stop.wait()
 
     log.info("Stopping; withdrawing %d listing(s)", len(infos))

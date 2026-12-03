@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1
+
+- Runs on Python 3.15 (base image `python:3.15-alpine`, was 3.12), with the latest security
+  and bug fixes. No change to how the add-on works or how it is configured.
+- Development tools updated: pytest 9.2.0, ruff 0.17.6, `actions/checkout` v7,
+  `actions/setup-python` v7. CI now tests on Python 3.15 to match the add-on.
+- New end-to-end tests: the add-on is run from an options file and its listings are browsed
+  and resolved over mDNS, then checked to disappear when it stops. CI also starts the built
+  container and checks its listings resolve.
+
 ## 1.2.0
 
 - New `secure` option for AirPrint printers: also publishes Secure AirPrint (`_ipps._tcp`,

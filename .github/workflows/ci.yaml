@@ -12,10 +12,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
@@ -24,7 +24,7 @@ jobs:
   addon-lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: frenck/action-addon-linter@v2
         with:
           path: "./bonjour_advertiser"
@@ -32,5 +32,33 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - run: docker build bonjour_advertiser
+      - uses: actions/checkout@v7
+      - run: docker build -t bonjour-advertiser bonjour_advertiser
+      # Smoke test: run the built image the way Home Assistant does (host network,
+      # options in /data/options.json) and check its listings resolve over mDNS.
+      - name: Run the image and browse for its listings
+        run: |
+          mkdir -p data
+          cat > data/options.json <<'EOF'
+          {
+            "interfaces": "127.0.0.1",
+            "services": [
+              {"name": "Office Printer", "kind": "airprint", "address": "192.168.20.15",
+               "secure": true},
+              {"name": "NAS", "kind": "custom", "type": "_http._tcp", "address": "10.0.40.5",
+               "port": 5000}
+            ]
+          }
+          EOF
+          docker run -d --name addon --network host -v "$PWD/data:/data:ro" bonjour-advertiser
+          pip install "$(grep '^zeroconf==' requirements-dev.txt)"
+          python tests/check_mdns.py \
+            "Office Printer._ipp._tcp.local.=192.168.20.15:631" \
+            "Office Printer._ipps._tcp.local.=192.168.20.15:443" \
+            "NAS._http._tcp.local.=10.0.40.5:5000"
+      - name: Stop cleanly and show the add-on log
+        if: always()
+        run: |
+          docker stop addon
+          docker logs addon
+          docker logs addon 2>&1 | grep -q "withdrawing 3 listing(s)"
