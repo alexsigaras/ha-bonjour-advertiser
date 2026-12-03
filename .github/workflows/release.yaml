@@ -7,6 +7,13 @@ on:
     branches: [main]
     paths: [bonjour_advertiser/config.yaml]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (default: the one in config.yaml)"
+        required: false
+      ref:
+        description: "Commit to tag (default: the latest commit on main)"
+        required: false
 
 permissions:
   contents: write
@@ -21,7 +28,10 @@ jobs:
       - name: Read version
         id: v
         run: |
-          version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' bonjour_advertiser/config.yaml)
+          version="${{ inputs.version }}"
+          if [ -z "$version" ]; then
+            version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' bonjour_advertiser/config.yaml)
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -41,6 +51,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${{ steps.v.outputs.version }}" \
-            --target "$GITHUB_SHA" \
+            --target "${{ inputs.ref || github.sha }}" \
             --title "v${{ steps.v.outputs.version }}" \
             --notes-file notes.md
