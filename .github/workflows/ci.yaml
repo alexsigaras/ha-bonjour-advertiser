@@ -62,3 +62,16 @@ jobs:
           docker stop addon
           docker logs addon
           docker logs addon 2>&1 | grep -q "withdrawing 3 listing(s)"
+      # Home Assistant can stop the add-on while it is still starting; it must exit
+      # promptly and cleanly rather than wait to be killed.
+      - name: Stop while starting up
+        run: |
+          docker run -d --name early --network host -v "$PWD/data:/data:ro" bonjour-advertiser
+          sleep 1
+          start=$(date +%s)
+          docker stop -t 8 early
+          took=$(( $(date +%s) - start ))
+          docker logs early
+          echo "Stopped in ${took}s, exit code $(docker inspect -f '{{.State.ExitCode}}' early)"
+          test "$(docker inspect -f '{{.State.ExitCode}}' early)" = 0
+          docker logs early 2>&1 | grep -q "Stopping; withdrawing"

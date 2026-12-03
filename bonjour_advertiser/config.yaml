@@ -1,5 +1,5 @@
 name: Bonjour Advertiser
-version: "1.2.1"
+version: "1.2.2"
 slug: bonjour_advertiser
 description: Makes printers and other Bonjour devices on another network show up on this one.
 url: https://github.com/alexsigaras/ha-bonjour-advertiser

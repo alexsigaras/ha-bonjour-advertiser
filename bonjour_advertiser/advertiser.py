@@ -108,6 +108,13 @@ def build_info(svc):
 def main(options_path=OPTIONS, stop=None):
     """Advertise everything in the options file until SIGTERM/SIGINT (or `stop` is set)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # Handle stop signals from the start: registering takes a couple of seconds per listing,
+    # and as PID 1 in the container an unhandled SIGTERM is ignored until Docker kills us.
+    if stop is None:
+        stop = threading.Event()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: stop.set())
+
     try:
         with open(options_path, encoding="utf-8") as f:
             opts = json.load(f)
@@ -126,18 +133,16 @@ def main(options_path=OPTIONS, stop=None):
             log.error("Skipping %s: %s", svc.get("name", "?"), err)
             continue
         for info in built:
+            if stop.is_set():
+                break
             zc.register_service(info, allow_name_change=False)
             infos.append(info)
             log.info(
                 "Advertising %s -> %s:%s (%s)", info.name, svc["address"], info.port, info.type
             )
-    if not infos:
+    if not infos and not stop.is_set():
         log.warning("Nothing to advertise; add services in the Configuration tab")
 
-    if stop is None:
-        stop = threading.Event()
-        for sig in (signal.SIGTERM, signal.SIGINT):
-            signal.signal(sig, lambda *_: stop.set())
     stop.wait()
 
     log.info("Stopping; withdrawing %d listing(s)", len(infos))
