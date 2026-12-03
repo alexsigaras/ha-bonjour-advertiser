@@ -22,7 +22,20 @@ pytest
 ```
 
 `bonjour_advertiser/advertiser.py` is the whole add-on. Tests in `tests/` build listings
-and resolve them over the loopback interface, so no network setup is needed.
+and resolve them over the loopback interface, so no network setup is needed;
+`tests/test_end_to_end.py` runs the add-on from an options file and browses for it the way
+a Mac would.
+
+To test the container itself (what CI does), with Docker on Linux:
+
+```bash
+docker build -t bonjour-advertiser bonjour_advertiser
+mkdir -p data && echo '{"interfaces": "127.0.0.1", "services": [{"name": "Office Printer",
+  "kind": "airprint", "address": "192.168.20.15"}]}' > data/options.json
+docker run -d --name addon --network host -v "$PWD/data:/data:ro" bonjour-advertiser
+python tests/check_mdns.py "Office Printer._ipp._tcp.local.=192.168.20.15:631"
+docker rm -f addon
+```
 
 To try a change on a real Home Assistant, copy the `bonjour_advertiser` folder into the
 host's `/addons` folder and install it from **Local apps**.
@@ -32,7 +45,7 @@ host's `/addons` folder and install it from **Local apps**.
 - One change per pull request; add or update tests and docs with it.
 - If users will notice the change, bump `version` in `bonjour_advertiser/config.yaml`
   (semantic versioning) and add a section to `bonjour_advertiser/CHANGELOG.md`.
-- CI must pass: lint, tests, and the Home Assistant add-on linter.
+- CI must pass: lint, tests, the Home Assistant add-on linter, and the container smoke test.
 
 ## Releases
 
