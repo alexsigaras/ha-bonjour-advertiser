@@ -4,6 +4,7 @@ Bonjour announcements stay on the network they start on. This add-on publishes a
 listing for each configured device, pointing at the device's real IP, so devices
 behind a router or VPN show up in AirPrint (and other Bonjour) menus here.
 """
+
 import json
 import logging
 import signal

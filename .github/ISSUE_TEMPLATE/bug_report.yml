@@ -1,0 +1,40 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Add-on version
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version and hardware
+      placeholder: "2026.12.0 on Raspberry Pi 4"
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The add-on's Configuration tab (replace anything private).
+      render: yaml
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Add-on log
+      render: text
+  - type: textarea
+    id: dnssd
+    attributes:
+      label: Output of dns-sd -B (on a Mac), if relevant
+      render: text

@@ -1,0 +1,46 @@
+name: Release
+
+# Tags vX.Y.Z and publishes a GitHub release whenever main has an add-on version
+# that isn't tagged yet. The release notes are that version's CHANGELOG section.
+on:
+  push:
+    branches: [main]
+    paths: [bonjour_advertiser/config.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Read version
+        id: v
+        run: |
+          version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' bonjour_advertiser/config.yaml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release notes from CHANGELOG
+        if: steps.v.outputs.exists != 'true'
+        run: |
+          awk -v v="${{ steps.v.outputs.version }}" '
+            $0 == "## " v {on=1; next}
+            /^## / && on {exit}
+            on {print}
+          ' bonjour_advertiser/CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG has no section for ${{ steps.v.outputs.version }}"; exit 1; }
+      - name: Tag and release
+        if: steps.v.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" \
+            --target "$GITHUB_SHA" \
+            --title "v${{ steps.v.outputs.version }}" \
+            --notes-file notes.md
