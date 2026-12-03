@@ -1,0 +1,27 @@
+name: Bonjour Advertiser
+version: "1.0.0"
+slug: bonjour_advertiser
+description: Makes printers and other Bonjour devices on another network show up on this one.
+url: https://github.com/alexsigaras/ha-bonjour-advertiser
+arch:
+  - aarch64
+  - amd64
+  - armv7
+init: false
+startup: services
+boot: auto
+host_network: true
+options:
+  services: []
+schema:
+  services:
+    - name: str
+      kind: list(airprint|custom)
+      address: str
+      model: str?
+      type: str?
+      subtype: str?
+      port: port?
+      host: str?
+      txt: str?
+  interfaces: str?
