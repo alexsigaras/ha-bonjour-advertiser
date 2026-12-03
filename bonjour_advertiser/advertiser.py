@@ -7,6 +7,7 @@ behind a router or VPN show up in AirPrint (and other Bonjour) menus here.
 
 import json
 import logging
+import re
 import signal
 import socket
 import sys
@@ -43,7 +44,8 @@ def parse_txt(raw):
 
 
 def slug(text):
-    return "".join(c if c.isalnum() else "-" for c in text.lower()).strip("-")
+    """'Home GR - HP 8015e' -> 'home-gr-hp-8015e'."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
 def expand(svc):
@@ -70,8 +72,7 @@ def expand(svc):
     return type_, subtype, int(port), host, txt
 
 
-def build_info(svc):
-    type_, subtype, port, host, txt = expand(svc)
+def _info(svc, type_, subtype, port, host, txt):
     base = type_.rstrip(".")
     if not base.endswith(".local"):
         base += ".local"
@@ -85,6 +86,23 @@ def build_info(svc):
         properties=txt,
         server=f"{host}.local.",
     )
+
+
+def build_infos(svc):
+    """All listings for one service entry: one, or two for a secure AirPrint printer."""
+    type_, subtype, port, host, txt = expand(svc)
+    infos = [_info(svc, type_, subtype, port, host, txt)]
+    if svc.get("kind") == "airprint" and svc.get("secure"):
+        secure_txt = dict(txt, TLS=txt.get("TLS", "1.2"))
+        infos.append(
+            _info(svc, "_ipps._tcp", subtype, int(svc.get("secure_port") or 443), host, secure_txt)
+        )
+    return infos
+
+
+def build_info(svc):
+    """The first (main) listing for a service entry."""
+    return build_infos(svc)[0]
 
 
 def main(options_path=OPTIONS):
@@ -102,13 +120,16 @@ def main(options_path=OPTIONS):
     infos = []
     for svc in opts.get("services") or []:
         try:
-            info = build_info(svc)
+            built = build_infos(svc)
         except (KeyError, ValueError, OSError) as err:
             log.error("Skipping %s: %s", svc.get("name", "?"), err)
             continue
-        zc.register_service(info, allow_name_change=False)
-        infos.append(info)
-        log.info("Advertising %s -> %s:%s (%s)", info.name, svc["address"], info.port, info.type)
+        for info in built:
+            zc.register_service(info, allow_name_change=False)
+            infos.append(info)
+            log.info(
+                "Advertising %s -> %s:%s (%s)", info.name, svc["address"], info.port, info.type
+            )
     if not infos:
         log.warning("Nothing to advertise; add services in the Configuration tab")
 

@@ -98,3 +98,29 @@ def test_listing_resolves_over_loopback():
 
     assert found["_ipp._tcp.local."] == (["192.168.20.15"], 631)
     assert found["_universal._sub._ipp._tcp.local."] == (["192.168.20.15"], 631)
+
+
+def test_slug_collapses_separators():
+    assert advertiser.slug("Home GR - HP OfficeJet 8015e") == "home-gr-hp-officejet-8015e"
+
+
+def test_secure_airprint_adds_ipps_listing():
+    infos = advertiser.build_infos(dict(PRINTER, secure=True))
+    assert [i.type for i in infos] == [
+        "_universal._sub._ipp._tcp.local.",
+        "_universal._sub._ipps._tcp.local.",
+    ]
+    assert infos[1].name == "Office Printer._ipps._tcp.local."
+    assert infos[1].port == 443
+    assert infos[1].properties[b"TLS"] == b"1.2"
+    assert infos[0].server == infos[1].server
+    assert advertiser.build_infos(dict(PRINTER, secure=True, secure_port=631))[1].port == 631
+
+
+def test_both_listings_register_on_one_responder():
+    zc = Zeroconf(interfaces=["127.0.0.1"], ip_version=IPVersion.V4Only)
+    try:
+        for info in advertiser.build_infos(dict(PRINTER, secure=True)):
+            zc.register_service(info, allow_name_change=False)
+    finally:
+        zc.close()

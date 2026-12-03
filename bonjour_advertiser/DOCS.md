@@ -23,6 +23,8 @@ One entry per device.
 | `address` | yes | The device's IPv4 address. |
 | `model` | no | Printer model, shown as the printer type (`airprint` only; defaults to `name`). |
 | `location` | no | Shown as the printer's Location (sets the AirPrint TXT key `note`). |
+| `secure` | no | `airprint` only. `true` also publishes Secure AirPrint (`_ipps._tcp`). Turn on for printers that support IPPS (most current ones). |
+| `secure_port` | no | Port for Secure AirPrint. Defaults to 443. |
 | `port` | `custom`: yes | TCP port. `airprint` defaults to 631. |
 | `type` | `custom`: yes | Service type, for example `_googlecast._tcp`. |
 | `subtype` | no | Service subtype. `airprint` defaults to `_universal`. |
@@ -70,6 +72,27 @@ services:
     txt: "rp=ipp/printer"
 ```
 
+Match the printer exactly (recommended; macOS uses these details when you add the printer).
+Read them from the printer, from a Mac that can reach it:
+
+```
+ipptool -tv ipp://192.168.20.15/ipp/print get-printer-attributes.test | \
+  grep -E "printer-uuid|printer-make-and-model|document-format-supported|urf-supported"
+```
+
+Then copy them into the listing (`model` = make-and-model, `pdl` = document formats,
+`URF` = urf-supported, `UUID` without the `urn:uuid:` prefix):
+
+```yaml
+services:
+  - name: Office Printer
+    kind: airprint
+    address: 192.168.20.15
+    model: HP OfficeJet 8010 series
+    secure: true
+    txt: "UUID=00000000-0000-0000-0000-000000000000;pdl=application/octet-stream,image/jpeg,image/urf,image/pwg-raster;URF=CP1,MT1-2-8-9-10-11,PQ3-4-5,RS300-600,SRGB24,W8,DM3,IS1,V1.4"
+```
+
 Keep the printer's own UUID (optional; helps macOS recognize it as the same printer):
 
 ```yaml
@@ -115,6 +138,7 @@ INFO Advertising Office Printer._ipp._tcp.local. -> 192.168.20.15:631 (_universa
 | Symptom | Check |
 | --- | --- |
 | Log shows the listing but the Mac/iPhone doesn't see it | The client is on a different VLAN than Home Assistant: turn on your router's mDNS repeater/proxy for both VLANs. |
+| Printer appears, but on a Mac "Use" stays on Auto Select | The listing doesn't match the printer: copy `model`, `pdl`, `URF` and `UUID` from `ipptool` (see Examples) and set `secure: true`. |
 | Printer appears but printing fails or hangs | The client can't reach the printer's IP: check routing and firewall rules (IPP is TCP 631). |
 | Printer appears twice | You're on the printer's own network, where it announces itself too. Harmless; give the listing a different name or leave it. |
 | `Skipping <name>: ...` in the log | A required key is missing (for example `type` or `port` for `kind: custom`). |
