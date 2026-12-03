@@ -8,7 +8,8 @@ Only the latest release gets fixes.
 
 Please don't open a public issue. Use GitHub's
 [private vulnerability reporting](https://github.com/alexsigaras/ha-bonjour-advertiser/security/advisories/new)
-instead. You'll get a reply within a week.
+instead. This is a personal project maintained in spare time, so replies come on a
+best-effort basis.
 
 ## What this add-on does on your network
 
